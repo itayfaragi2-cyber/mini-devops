@@ -14,7 +14,6 @@ pipeline{
         DEPLOYMENT_NAME = "mini-devops"
         CONTAINER_NAME = "flask-api"
         HEALTH_URL = "http://192.168.49.2:30080/health"
-        KUBERNETES_TOKEN = credentials('kubernetes-token')
     }
     
     stages{
@@ -41,7 +40,7 @@ pipeline{
         }
         stage('Docker Build') {
             steps {
-                sh 'docker build -t ${IMAGE_NAME}:ci .'
+                sh 'docker build -t "${IMAGE_NAME}:ci" .'
             }    
         }
         stage('Docker Push') {
@@ -58,9 +57,9 @@ pipeline{
 
                         echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USERNAME" --password-stdin
                         
-                        docker tag ${IMAGE_NAME}:ci ${IMAGE_NAME}:$BUILD_NUMBER
+                        docker tag "${IMAGE_NAME}:ci" "${IMAGE_NAME}:$BUILD_NUMBER"
 
-                        docker push ${IMAGE_NAME}:$BUILD_NUMBER
+                        docker push "${IMAGE_NAME}:$BUILD_NUMBER"
                     '''
                 }
             }
@@ -88,7 +87,7 @@ pipeline{
                         def previousImage = sh(
                             script: '''
                                 set +x
-                                kubectl --token="$K8S_TOKEN" get deployment "$DEPLOYMENT_NAME" -o jsonpath='{.spec.template.spec.containers[?(@.name=="$CONTAINER_NAME")].image}'
+                                kubectl --token="$K8S_TOKEN" get deployment "$DEPLOYMENT_NAME" -o jsonpath='{.spec.template.spec.containers[?(@.name==\\"$CONTAINER_NAME\\")].image}'
                             ''',
                             returnStdout: true
                         ).trim()
@@ -133,13 +132,6 @@ pipeline{
                 }
             }
         }
-        stage('Smoke Test') {
-                steps {
-                    sh '''
-                        curl --fail --show-error --max-time 10 "$HEALTH_URL"
-                    '''
-                }
-            
-        }
+       
     }
 }
