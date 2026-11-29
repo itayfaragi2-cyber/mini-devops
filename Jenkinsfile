@@ -8,6 +8,14 @@ pipeline{
     triggers {
         pollSCM('H/2 * * * *')
     }
+
+    environment {
+        IMAGE_NAME = "amnontt/mini-devops"
+        DEPLOYMENT_NAME = "mini-devops"
+        CONTAINER_NAME = "flask-api"
+        HEALTH_URL = "http://192.168.49.2:30080/health"
+        KUBERNETES_TOKEN = credentials('kubernetes-token')
+    }
     
     stages{
         stage('Hello'){
@@ -33,7 +41,7 @@ pipeline{
         }
         stage('Docker Build') {
             steps {
-                sh 'docker build -t mini-devops:ci .'
+                sh 'docker build -t ${IMAGE_NAME}:ci .'
             }    
         }
         stage('Docker Push') {
@@ -50,9 +58,9 @@ pipeline{
 
                         echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USERNAME" --password-stdin
                         
-                        docker tag mini-devops:ci amnontt/mini-devops:$BUILD_NUMBER
+                        docker tag ${IMAGE_NAME}:ci ${IMAGE_NAME}:$BUILD_NUMBER
 
-                        docker push amnontt/mini-devops:$BUILD_NUMBER
+                        docker push ${IMAGE_NAME}:$BUILD_NUMBER
                     '''
                 }
             }
@@ -65,7 +73,7 @@ pipeline{
                 )]) {
                     sh '''
                         set +x
-                        kubectl --token="$K8S_TOKEN" get deployment mini-devops
+                        kubectl --token="$K8S_TOKEN" get deployment "$DEPLOYMENT_NAME"
                     '''
                 }
             }
@@ -80,7 +88,7 @@ pipeline{
                         def previousImage = sh(
                             script: '''
                                 set +x
-                                kubectl --token="$K8S_TOKEN" get deployment mini-devops -o jsonpath='{.spec.template.spec.containers[?(@.name=="flask-api")].image}'
+                                kubectl --token="$K8S_TOKEN" get deployment "$DEPLOYMENT_NAME" -o jsonpath='{.spec.template.spec.containers[?(@.name=="$CONTAINER_NAME")].image}'
                             ''',
                             returnStdout: true
                         ).trim()
@@ -93,14 +101,14 @@ pipeline{
 
                         sh '''
                             set +x
-                            kubectl --token="$K8S_TOKEN" set image deployment/mini-devops flask-api=amnontt/mini-devops:$BUILD_NUMBER
+                            kubectl --token="$K8S_TOKEN" set image deployment/"$DEPLOYMENT_NAME" "$CONTAINER_NAME"="${IMAGE_NAME}:${BUILD_NUMBER}"
                         '''
 
                         try {
                             sh '''
                                 set +x
-                                kubectl --token="$K8S_TOKEN" rollout status deployment/mini-devops --timeout=120s
-                                curl --fail --show-error --max-time 10 http://192.168.49.2:30080/health
+                                kubectl --token="$K8S_TOKEN" rollout status deployment/"$DEPLOYMENT_NAME" --timeout=120s
+                                curl --fail --show-error --max-time 10 "$HEALTH_URL"    
                             '''
                         } catch (err) {
                             echo 'Deployment failed, rolling back to previous image...'
@@ -110,9 +118,9 @@ pipeline{
                             ]) {
                                 sh '''
                                     set +x
-                                    kubectl --token="$K8S_TOKEN" set image deployment/mini-devops flask-api="$PREVIOUS_IMAGE"
-                                    kubectl --token="$K8S_TOKEN" rollout status deployment/mini-devops --timeout=120s
-                                    curl --fail --show-error --max-time 10 http://192.168.49.2:30080/health
+                                    kubectl --token="$K8S_TOKEN" set image deployment/"$DEPLOYMENT_NAME" "$CONTAINER_NAME"="$PREVIOUS_IMAGE"
+                                    kubectl --token="$K8S_TOKEN" rollout status deployment/"$DEPLOYMENT_NAME" --timeout=120s
+                                    curl --fail --show-error --max-time 10 "$HEALTH_URL"
                                 '''
                             }
 
@@ -128,7 +136,7 @@ pipeline{
         stage('Smoke Test') {
                 steps {
                     sh '''
-                        curl --fail --show-error --max-time 10 http://192.168.49.2:30080/health
+                        curl --fail --show-error --max-time 10 "$HEALTH_URL"
                     '''
                 }
             
