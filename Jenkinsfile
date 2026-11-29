@@ -89,7 +89,7 @@ pipeline{
 
                         sh '''
                             set +x
-                            kubectl --token="$K8S_TOKEN" set image deployment/mini-devops flask-api=amnontt/mini-devops:rollback-test-invalid
+                            kubectl --token="$K8S_TOKEN" set image deployment/mini-devops flask-api=amnontt/mini-devops:$BUILD_NUMBER
                         '''
 
                         try {
