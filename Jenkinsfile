@@ -87,7 +87,7 @@ pipeline{
                         def previousImage = sh(
                             script: '''
                                 set +x
-                                kubectl --token="$K8S_TOKEN" get deployment "$DEPLOYMENT_NAME" -o jsonpath='{.spec.template.spec.containers[?(@.name==\\"$CONTAINER_NAME\\")].image}'
+                                kubectl --token="$K8S_TOKEN" get deployment "$DEPLOYMENT_NAME" -o jsonpath="{.spec.template.spec.containers[?(@.name==\\"$CONTAINER_NAME\\")].image}"
                             ''',
                             returnStdout: true
                         ).trim()
