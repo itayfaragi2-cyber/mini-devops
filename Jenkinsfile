@@ -61,7 +61,7 @@ pipeline{
                     -v trivy-cache:/root/.cache/trivy \
                     aquasec/trivy:latest image \
                     --scanners vuln \
-                    --severity CRITICAL \
+                    --severity HIGH,CRITICAL \
                     --exit-code 1 \
                     "${IMAGE_NAME}:ci"
                 '''
