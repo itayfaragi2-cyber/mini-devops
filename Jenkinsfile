@@ -158,4 +158,17 @@ pipeline{
         }
        
     }
+    
+    post {
+        always {
+            echo 'Cleaning up local Docker images'
+
+            sh returnStatus: true, script: '''
+                docker image rm "${IMAGE_NAME}:ci"
+            '''
+            sh returnStatus: true, script: '''
+                docker image rm "${IMAGE_NAME}:${BUILD_NUMBER}"
+            '''
+        }
+    }
 }
