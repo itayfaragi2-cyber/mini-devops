@@ -14,8 +14,18 @@ spec:
     spec:
       containers:
       - name: flask-api
-        image: amnontt/mini-devops:14
+        image: amnontt/mini-devops:31
         imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
         ports:
         - containerPort: 5000
         
